@@ -50,7 +50,7 @@ pub fn create_window(proc: WNDPROC) -> io::Result<HWND> {
         return Err(error);
     }
     let devices =
-        [(1, 2, 0), (0x0c, 1, 0), (0xff00, 0, RIDEV_PAGEONLY)].map(|(page, usage, flags)| {
+        [(0x0c, 1, 0), (0xff00, 0, RIDEV_PAGEONLY)].map(|(page, usage, flags)| {
             RAWINPUTDEVICE {
                 usUsagePage: page,
                 usUsage: usage,

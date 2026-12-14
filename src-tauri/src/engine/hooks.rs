@@ -764,7 +764,6 @@ fn runtime<T>(callback: impl FnOnce(&mut Runtime) -> T) -> Option<T> {
     }
 }
 
-#[derive(Default)]
 struct HookResources {
     window: HWND,
     keyboard: HHOOK,
@@ -825,7 +824,9 @@ fn run_hooks(
                 return;
             }
         },
-        ..Default::default()
+        keyboard: null_mut(),
+        mouse: null_mut(),
+        foreground: null_mut(),
     };
     runtime(|state| {
         state.window = resources.window;
