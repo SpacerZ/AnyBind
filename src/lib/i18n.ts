@@ -65,6 +65,12 @@ const copy = {
   portableMode: ["Portable", "Portable"],
   installedMode: ["Bản cài đặt", "Installed"],
   releaseNotes: ["Ghi chú phát hành", "Release notes"],
+  updateDesc: ["Phiên bản mới đã được xác minh và sẵn sàng tải xuống.", "A verified new version is ready to download."],
+  newVersion: ["Phiên bản mới", "New version"],
+  later: ["Để sau", "Later"],
+  updateNow: ["Cập nhật", "Update"],
+  downloadedSize: ["Đã tải", "Downloaded"],
+  latestShort: ["Đã là phiên bản mới nhất", "Up to date"],
 } as const
 
 export type TextKey = keyof typeof copy

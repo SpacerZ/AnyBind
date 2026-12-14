@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from "react"
-import { Download, ExternalLink, Gauge, Plus, RefreshCw, Shield, Trash2 } from "lucide-react"
+import { Gauge, Plus, Shield, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import { Choice, ViewHeading } from "@/components/WorkspaceControls"
 import { api } from "@/lib/tauri"
@@ -63,9 +62,8 @@ function DpiSettings({ value, enabled }: { value: DpiConfig; enabled: boolean })
 }
 
 export function SettingsView() {
-  const { config, status, appVersion, isPortable, updateState, checkUpdates, installUpdate, t, busy, save, mutate, report } = useWorkspace()
+  const { config, status, t, busy, save, mutate, report } = useWorkspace()
   if (!config) return null
-  const updateBusy = updateState.status === "checking" || updateState.status === "downloading" || updateState.status === "installing"
   return <>
     <ViewHeading title={t("settings")} description={t("settingsIntro")} />
     <div className="grid gap-4">
@@ -95,62 +93,6 @@ export function SettingsView() {
         </Card>
       </div>
       <DpiSettings key={JSON.stringify(config.dpi)} value={config.dpi} enabled={config.globalEnabled} />
-      <Card className="gap-2 shadow-none">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />{t("updates")}</CardTitle>
-              <CardDescription>{t("updatesIntro")}</CardDescription>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Badge variant="secondary" className="font-mono">v{appVersion}</Badge>
-              <Badge variant="outline">{t(isPortable ? "portableMode" : "installedMode")}</Badge>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Row label={t("autoCheckUpdates")} hint={t("autoCheckUpdatesHint")}>
-            <Switch aria-label={t("autoCheckUpdates")} className="cursor-pointer" checked={config.autoCheckUpdates} disabled={busy}
-              onCheckedChange={enabled => void save(draft => { draft.autoCheckUpdates = enabled })} />
-          </Row>
-          <Row label={t("currentVersion")} hint={updateState.status === "upToDate" ? t("upToDate") : updateState.status === "error" ? updateState.error : undefined}>
-            <Button variant="outline" size="sm" disabled={updateBusy} onClick={() => void checkUpdates(false)}>
-              <RefreshCw className={updateState.status === "checking" ? "animate-spin" : ""} />
-              {t(updateState.status === "checking" ? "checkingUpdates" : "checkUpdates")}
-            </Button>
-          </Row>
-          {(updateState.status === "available" || updateState.status === "downloading" || updateState.status === "installing") && (
-            <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                    {t("updateAvailable")}: v{updateState.version}
-                  </p>
-                  {updateState.status === "downloading" && (
-                    <p className="text-xs text-muted-foreground">{t("downloadingUpdate")} {updateState.progress ?? 0}%</p>
-                  )}
-                  {updateState.status === "installing" && (
-                    <p className="text-xs text-muted-foreground">{t("installingUpdate")}</p>
-                  )}
-                </div>
-                <Button size="sm" disabled={updateState.status !== "available"} onClick={() => void installUpdate()}>
-                  {isPortable ? <ExternalLink /> : <Download />}
-                  {t(isPortable ? "downloadPortable" : "downloadInstall")}
-                </Button>
-              </div>
-              {updateState.status === "downloading" && (
-                <Progress value={updateState.progress ?? 0} />
-              )}
-              {updateState.notes && (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-muted-foreground">{t("releaseNotes")}</p>
-                  <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md border bg-background/60 p-2 text-xs text-muted-foreground">{updateState.notes}</pre>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
       <Card className="gap-2 shadow-none">
         <CardHeader><CardTitle>{t("system")}</CardTitle></CardHeader>
         <CardContent>

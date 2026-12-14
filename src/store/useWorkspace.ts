@@ -11,6 +11,8 @@ export interface UpdateState {
   version?: string
   notes?: string
   progress?: number
+  downloaded?: number
+  total?: number
   error?: string
 }
 
@@ -18,9 +20,10 @@ function useWorkspaceState() {
   const [config, setConfig] = useState<AppConfig>()
   const [catalog, setCatalog] = useState<CatalogData>()
   const [status, setStatus] = useState<SystemStatus>()
-  const [appVersion, setAppVersion] = useState("1.0.0")
+  const [appVersion, setAppVersion] = useState("1.0.2")
   const [isPortable, setIsPortable] = useState(false)
   const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" })
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dark, setDark] = useState(false)
@@ -28,6 +31,9 @@ function useWorkspaceState() {
   const writing = useRef(false)
   const pendingUpdateRef = useRef<Update | null>(null)
   const autoCheckedRef = useRef(false)
+  const latestTimerRef = useRef<number | undefined>(undefined)
+  const updateStateRef = useRef(updateState)
+  updateStateRef.current = updateState
   const t = translate(config?.language ?? "vi")
 
   const report = useCallback((error: unknown) => {
@@ -58,6 +64,12 @@ function useWorkspaceState() {
   }, [refresh])
 
   const checkUpdates = useCallback(async (silent = false) => {
+    const current = updateStateRef.current.status
+    if (current === "checking" || current === "downloading" || current === "installing") return
+    if (latestTimerRef.current !== undefined) {
+      window.clearTimeout(latestTimerRef.current)
+      latestTimerRef.current = undefined
+    }
     setUpdateState({ status: "checking" })
     try {
       const found = await check()
@@ -65,20 +77,29 @@ function useWorkspaceState() {
       if (previous && previous !== found) {
         void previous.close().catch(() => {})
       }
-      try { localStorage.setItem("anybind:lastUpdateCheck", String(Date.now())) } catch {}
       if (found) {
         pendingUpdateRef.current = found
         setUpdateState({ status: "available", version: found.version, notes: found.body ?? "" })
-        if (silent) toast.info(`${t("updateAvailable")}: v${found.version}`)
+        setUpdateDialogOpen(true)
+        toast.info(`${t("updateAvailable")}: v${found.version}`)
       } else {
         pendingUpdateRef.current = null
-        setUpdateState({ status: "upToDate" })
-        if (!silent) toast.success(t("upToDate"))
+        if (silent) {
+          setUpdateState({ status: "idle" })
+        } else {
+          setUpdateState({ status: "upToDate" })
+          latestTimerRef.current = window.setTimeout(() => setUpdateState({ status: "idle" }), 4000)
+          toast.success(t("upToDate"))
+        }
       }
     } catch (error) {
       const message = String(error)
-      setUpdateState({ status: "error", error: message })
-      if (!silent) toast.error(t("failed"), { description: message })
+      if (silent) {
+        setUpdateState({ status: "idle" })
+      } else {
+        setUpdateState({ status: "error", error: message })
+        toast.error(t("failed"), { description: message })
+      }
     }
   }, [t])
 
@@ -95,22 +116,22 @@ function useWorkspaceState() {
     if (!pending) return
     let downloaded = 0
     let total = 0
-    setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0 }))
+    setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0, downloaded: 0, total: 0 }))
     try {
       await pending.download(event => {
         if (event.event === "Started") {
           total = event.data.contentLength ?? 0
           downloaded = 0
-          setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0 }))
+          setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0, downloaded: 0, total }))
         } else if (event.event === "Progress") {
           downloaded += event.data.chunkLength
           const progress = total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : undefined
-          setUpdateState(prev => ({ ...prev, status: "downloading", progress }))
+          setUpdateState(prev => ({ ...prev, status: "downloading", progress, downloaded, total }))
         } else if (event.event === "Finished") {
-          setUpdateState(prev => ({ ...prev, status: "installing", progress: 100 }))
+          setUpdateState(prev => ({ ...prev, status: "installing", progress: 100, downloaded, total }))
         }
       })
-      setUpdateState(prev => ({ ...prev, status: "installing", progress: 100 }))
+      setUpdateState(prev => ({ ...prev, status: "installing", progress: 100, downloaded, total }))
       await api.prepareForUpdate()
       await pending.install()
       await relaunch()
@@ -124,15 +145,11 @@ function useWorkspaceState() {
   useEffect(() => {
     if (!config?.autoCheckUpdates || autoCheckedRef.current) return
     autoCheckedRef.current = true
-    const intervalMs = 6 * 60 * 60 * 1000
-    let lastCheck = 0
-    try { lastCheck = Number(localStorage.getItem("anybind:lastUpdateCheck") ?? 0) } catch {}
-    if (!Number.isFinite(lastCheck) || Date.now() - lastCheck >= intervalMs) {
-      void checkUpdates(true)
-    }
+    void checkUpdates(true)
   }, [config?.autoCheckUpdates, checkUpdates])
 
   useEffect(() => () => {
+    if (latestTimerRef.current !== undefined) window.clearTimeout(latestTimerRef.current)
     void pendingUpdateRef.current?.close().catch(() => {})
     pendingUpdateRef.current = null
   }, [])
@@ -185,7 +202,7 @@ function useWorkspaceState() {
     await api.saveConfig(draft)
   }, message)
 
-  return { config, catalog, status, appVersion, isPortable, updateState, checkUpdates, installUpdate, busy, dark, loadError, load, report, mutate, save, t }
+  return { config, catalog, status, appVersion, isPortable, updateState, updateDialogOpen, setUpdateDialogOpen, checkUpdates, installUpdate, busy, dark, loadError, load, report, mutate, save, t }
 }
 
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspaceState> | null>(null)
