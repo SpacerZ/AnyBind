@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Ban, CheckCircle2, ChevronDown, FolderOpen, Keyboard, Layers, Mouse, Music, Play, Plus, Radio, Search, Trash2, TriangleAlert, Zap } from "lucide-react"
+import { Ban, CheckCircle2, ChevronDown, FolderOpen, Keyboard, Layers, Mouse, Music, Play, Plus, Radio, Search, Sparkles, Trash2, TriangleAlert, Zap } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -22,10 +22,20 @@ import type { BindingGroup, BindingRule, CaptureMode, CatalogCategory, CatalogEn
 const x1: InputTrigger = { type: "mouseButton", button: "x1" }
 const x2: InputTrigger = { type: "mouseButton", button: "x2" }
 
-const categoryLabel = (name: string) => ({ MouseActions: "Mouse Actions", KeyboardRemap: "Keyboard Remap", NumSymbol: "Numbers & Symbols" })[name] ?? name
-const outputLabel = (entry: CatalogEntry) => entry.action?.type === "keyboardKey" ? entry.label : englishLabel(entry.label)
+const categoryLabel = (name: string) => ({
+  CommonShortcuts: "Common Shortcuts",
+  Editing: "Editing & Clipboard",
+  BrowserTabs: "Browser & Tabs",
+  WindowOs: "Window & OS",
+  MouseActions: "Mouse Actions",
+  KeyboardRemap: "Keyboard Remap",
+  NumSymbol: "Numbers & Symbols",
+})[name] ?? name
+const outputLabel = (entry: CatalogEntry) =>
+  entry.action?.type === "keyboardKey" || entry.action?.type === "shortcutKeys" ? entry.label : englishLabel(entry.label)
 
 const categoryStyle: Record<string, { icon: typeof Mouse; color: string }> = {
+  CommonShortcuts: { icon: Sparkles, color: "text-amber-500 dark:text-amber-400" },
   MouseActions: { icon: Mouse, color: "text-indigo-500 dark:text-indigo-400" },
   KeyboardRemap: { icon: Keyboard, color: "text-emerald-500 dark:text-emerald-400" },
   Multimedia: { icon: Music, color: "text-pink-500 dark:text-pink-400" },
@@ -47,8 +57,14 @@ function inferGroup(trigger: InputTrigger): BindingGroup {
 }
 
 function matchesOutput(entry: CatalogEntry, action: OutputAction) {
-  if (entry.action?.type !== action.type) return false
-  if (action.type === "macro" || action.type === "launchApp" || action.type === "shortcutKeys") return true
+  if (!entry.action || entry.action.type !== action.type) return false
+  if (action.type === "macro" || action.type === "launchApp") return true
+  if (entry.action.type === "shortcutKeys" && action.type === "shortcutKeys") {
+    if (entry.action.key === 0) return action.key === 0
+    return entry.action.key === action.key &&
+      entry.action.modifiers.length === action.modifiers.length &&
+      entry.action.modifiers.every(mod => action.modifiers.includes(mod))
+  }
   return formatAction(entry.action) === formatAction(action)
 }
 
@@ -154,7 +170,14 @@ export function BindingEditorDialog({ rule, onClose, onSave }: {
   const [options, setOptions] = useState(rule?.chordOptions ?? { dragThresholdPx: 6, holdTimeoutMs: 250 })
   const [search, setSearch] = useState("")
   const output = catalog?.outputs ?? []
-  const [category, setCategory] = useState(() => output.find(item => rule && catalogEntries([item]).some(entry => matchesOutput(entry, rule.action)))?.name ?? output[0]?.name ?? "")
+  const [category, setCategory] = useState(() => {
+    if (rule) {
+      const matched = output.find(item => catalogEntries([item]).some(entry => matchesOutput(entry, rule.action)))
+      if (matched) return matched.name
+      if (rule.action.type === "shortcutKeys") return "Shortcut"
+    }
+    return output[0]?.name ?? ""
+  })
   const [capture, setCapture] = useState<{ mode: CaptureMode; target: number | "shortcut" }>()
   const [capturedTarget, setCapturedTarget] = useState<number | "shortcut" | null>(null)
   const flashTimerRef = useRef<number | undefined>(undefined)

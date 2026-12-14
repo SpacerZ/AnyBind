@@ -5,6 +5,7 @@ use crate::{
         storage::{self, ImportPreview},
     },
     engine::{
+        actions,
         hooks::{CaptureMode, EngineHandle},
         per_app::{self, RunningAppInfo},
     },
@@ -12,8 +13,9 @@ use crate::{
     AppState, EXITING,
 };
 use serde::Serialize;
-use std::{fs, path::Path, sync::atomic::Ordering};
+use std::{fs, path::Path, ptr::{null, null_mut}, sync::atomic::Ordering};
 use tauri::{AppHandle, State, WebviewWindow};
+use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
 
 #[tauri::command]
 pub fn get_config(state: State<'_, AppState>) -> AppConfig {
@@ -183,4 +185,53 @@ pub fn test_dpi_stage(
     stage_index: usize,
 ) -> Result<(), String> {
     state.preview_dpi(app, stage_index)
+}
+
+#[tauri::command]
+pub fn is_portable_mode() -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let name_portable = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.to_ascii_lowercase().contains("portable"));
+    let has_uninstaller = exe
+        .parent()
+        .is_some_and(|dir| dir.join("uninstall.exe").exists());
+    name_portable || !has_uninstaller
+}
+
+#[tauri::command]
+pub fn prepare_for_update(
+    state: State<'_, AppState>,
+    engine: State<'_, EngineHandle>,
+) -> Result<(), String> {
+    EXITING.store(true, Ordering::Release);
+    engine.shutdown();
+    let _ = state.restore_dpi();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_release_page(url: String) -> Result<(), String> {
+    if !url.starts_with("https://github.com/SpacerZ/AnyBind/") {
+        return Err("Invalid release URL".into());
+    }
+    let verb = actions::wide("open");
+    let target = actions::wide(url);
+    let rc = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb.as_ptr(),
+            target.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
+    if rc <= 32 {
+        return Err(format!("ShellExecuteW failed with code {rc}"));
+    }
+    Ok(())
 }

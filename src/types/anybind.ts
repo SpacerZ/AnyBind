@@ -55,6 +55,7 @@ export interface GeneralDpi {
   startupEnabled: boolean
   allowAppLaunch: boolean
   ignoreInjectedEvents: boolean
+  autoCheckUpdates: boolean
 }
 export interface AppConfig extends GeneralDpi {
   version: number

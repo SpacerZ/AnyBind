@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useWorkspace } from "@/store/useWorkspace"
 
 export function TitleBar() {
-  const { config, dark, busy, save, report, t } = useWorkspace()
+  const { config, appVersion, updateState, dark, busy, save, report, t } = useWorkspace()
   const [maximized, setMaximized] = useState(false)
   useEffect(() => {
     const window = getCurrentWindow()
@@ -23,7 +23,12 @@ export function TitleBar() {
     <div data-tauri-drag-region className="flex items-center gap-2.5">
       <span className="pointer-events-none grid size-6 place-items-center rounded-md bg-indigo-600 text-white"><Cable className="size-4" /></span>
       <span className="pointer-events-none text-sm font-semibold">AnyBind</span>
-      <Badge variant="secondary" className="pointer-events-none font-mono text-[10px]">v0.5.0</Badge>
+      <Badge variant="secondary" className="pointer-events-none font-mono text-[10px]">v{appVersion}</Badge>
+      {updateState.status === "available" && updateState.version && (
+        <Badge variant="outline" className="pointer-events-none border-emerald-500/40 bg-emerald-500/15 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+          ↑ v{updateState.version}
+        </Badge>
+      )}
       {config && <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[11px]" aria-live="polite">
         <span className={`size-1.5 rounded-full ${config.globalEnabled ? "bg-emerald-500" : "bg-amber-500"}`} />
         {t(config.globalEnabled ? "active" : "paused")}

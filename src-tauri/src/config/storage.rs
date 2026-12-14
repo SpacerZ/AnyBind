@@ -142,6 +142,7 @@ pub fn export_groups(cfg: &AppConfig, groups: &[ExportGroup]) -> ExportBundle {
                 startup_enabled: cfg.startup_enabled,
                 allow_app_launch: cfg.allow_app_launch,
                 ignore_injected_events: cfg.ignore_injected_events,
+                auto_check_updates: cfg.auto_check_updates,
             }),
     }
 }
@@ -274,6 +275,7 @@ pub fn import_groups(
         cfg.startup_enabled = data.startup_enabled;
         cfg.allow_app_launch = data.allow_app_launch;
         cfg.ignore_injected_events = data.ignore_injected_events;
+        cfg.auto_check_updates = data.auto_check_updates;
     }
 }
 #[cfg(test)]

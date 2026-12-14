@@ -13,6 +13,8 @@ pub struct AppConfig {
     pub allow_app_launch: bool,
     #[serde(default)]
     pub ignore_injected_events: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
     pub dpi: DpiConfig,
     pub profiles: Vec<Profile>,
     pub macros: Vec<MacroSequence>,
@@ -84,6 +86,8 @@ pub struct GeneralDpi {
     pub allow_app_launch: bool,
     #[serde(default)]
     pub ignore_injected_events: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -347,6 +351,9 @@ pub enum PerAppMode {
 fn default_theme() -> String {
     "system".into()
 }
+fn default_true() -> bool {
+    true
+}
 
 impl Default for AppConfig {
     fn default() -> Self {
@@ -359,6 +366,7 @@ impl Default for AppConfig {
             startup_enabled: false,
             allow_app_launch: false,
             ignore_injected_events: false,
+            auto_check_updates: true,
             dpi: DpiConfig::default(),
             profiles: vec![Profile {
                 id: "default".into(),

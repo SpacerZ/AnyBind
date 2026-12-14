@@ -51,6 +51,9 @@ impl AppState {
     pub(crate) fn config(&self) -> AppConfig {
         self.data.lock().unwrap().config.clone()
     }
+    pub(crate) fn restore_dpi(&self) -> io::Result<()> {
+        self.dpi.restore()
+    }
     fn apply_dpi(&self, data: &StateData) -> io::Result<()> {
         if !data.config.global_enabled || !data.effective_enabled || EXITING.load(Ordering::Acquire)
         {
@@ -252,6 +255,8 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let config = storage::load_config();
             app.manage(AppState::new(config.clone())?);
@@ -282,7 +287,10 @@ pub fn run() {
             commands::set_startup_enabled,
             commands::get_system_status,
             commands::relaunch_as_admin,
-            commands::test_dpi_stage
+            commands::test_dpi_stage,
+            commands::is_portable_mode,
+            commands::prepare_for_update,
+            commands::open_release_page
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

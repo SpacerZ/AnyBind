@@ -1,6 +1,6 @@
 {
   "productName": "AnyBind",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "identifier": "com.anybind.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -9,5 +9,16 @@
     "frontendDist": "../dist"
   },
   "app": { "windows": [] },
-  "bundle": { "active": true, "targets": "all", "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"] }
+  "bundle": { "active": true, "createUpdaterArtifacts": true, "targets": "all", "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"] },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENEMEQzN0I3RkU2NTE3QzUKUldURkYyWCt0emNOelhSYmt0RytVVjd3MWVOMXAvcmt3d0JoYUx4M2RGc1VXYTlOeG50ZGI0YmYK",
+      "endpoints": [
+        "https://github.com/SpacerZ/AnyBind/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }

@@ -116,6 +116,71 @@ fn system() -> CatalogCategory {
         .collect(),
     )
 }
+fn shortcut_preset(label: &str, modifiers: &[u16], key: u16, key_label: &str) -> CatalogEntry {
+    output(
+        label,
+        OutputAction::ShortcutKeys {
+            modifiers: modifiers.to_vec(),
+            key,
+            label: key_label.into(),
+        },
+    )
+}
+fn common_shortcuts() -> CatalogCategory {
+    const CTRL: u16 = 0x11;
+    const SHIFT: u16 = 0x10;
+    const ALT: u16 = 0x12;
+    const WIN: u16 = 0x5b;
+    section(
+        "CommonShortcuts",
+        vec![
+            category(
+                "Editing",
+                vec![
+                    shortcut_preset("Copy (Ctrl+C)", &[CTRL], b'C' as u16, "C"),
+                    shortcut_preset("Paste (Ctrl+V)", &[CTRL], b'V' as u16, "V"),
+                    shortcut_preset("Paste Plain Text (Ctrl+Shift+V)", &[CTRL, SHIFT], b'V' as u16, "V"),
+                    shortcut_preset("Cut (Ctrl+X)", &[CTRL], b'X' as u16, "X"),
+                    shortcut_preset("Undo (Ctrl+Z)", &[CTRL], b'Z' as u16, "Z"),
+                    shortcut_preset("Redo (Ctrl+Y)", &[CTRL], b'Y' as u16, "Y"),
+                    shortcut_preset("Select All (Ctrl+A)", &[CTRL], b'A' as u16, "A"),
+                    shortcut_preset("Find (Ctrl+F)", &[CTRL], b'F' as u16, "F"),
+                    shortcut_preset("Replace (Ctrl+H)", &[CTRL], b'H' as u16, "H"),
+                    shortcut_preset("Save (Ctrl+S)", &[CTRL], b'S' as u16, "S"),
+                    shortcut_preset("Clipboard History (Win+V)", &[WIN], b'V' as u16, "V"),
+                ],
+            ),
+            category(
+                "BrowserTabs",
+                vec![
+                    shortcut_preset("New Tab (Ctrl+T)", &[CTRL], b'T' as u16, "T"),
+                    shortcut_preset("Close Tab (Ctrl+W)", &[CTRL], b'W' as u16, "W"),
+                    shortcut_preset("Reopen Closed Tab (Ctrl+Shift+T)", &[CTRL, SHIFT], b'T' as u16, "T"),
+                    shortcut_preset("Next Tab (Ctrl+Tab)", &[CTRL], 0x09, "Tab"),
+                    shortcut_preset("Previous Tab (Ctrl+Shift+Tab)", &[CTRL, SHIFT], 0x09, "Tab"),
+                    shortcut_preset("Refresh (Ctrl+R)", &[CTRL], b'R' as u16, "R"),
+                    shortcut_preset("Hard Refresh (Ctrl+Shift+R)", &[CTRL, SHIFT], b'R' as u16, "R"),
+                    shortcut_preset("Zoom In (Ctrl+=)", &[CTRL], 0xbb, "="),
+                    shortcut_preset("Zoom Out (Ctrl+-)", &[CTRL], 0xbd, "-"),
+                    shortcut_preset("Reset Zoom (Ctrl+0)", &[CTRL], b'0' as u16, "0"),
+                ],
+            ),
+            category(
+                "WindowOs",
+                vec![
+                    shortcut_preset("Close Window (Alt+F4)", &[ALT], 0x73, "F4"),
+                    shortcut_preset("Minimize Window (Win+Down)", &[WIN], 0x28, "Down"),
+                    shortcut_preset("Maximize Window (Win+Up)", &[WIN], 0x26, "Up"),
+                    shortcut_preset("Snap Left (Win+Left)", &[WIN], 0x25, "Left"),
+                    shortcut_preset("Snap Right (Win+Right)", &[WIN], 0x27, "Right"),
+                    shortcut_preset("File Explorer (Win+E)", &[WIN], b'E' as u16, "E"),
+                    shortcut_preset("Run Dialog (Win+R)", &[WIN], b'R' as u16, "R"),
+                    shortcut_preset("Emoji Picker (Win+.)", &[WIN], 0xbe, "."),
+                ],
+            ),
+        ],
+    )
+}
 fn multimedia() -> CatalogCategory {
     category(
         "Multimedia",
@@ -275,6 +340,7 @@ pub fn get_catalog() -> CatalogData {
             ),
         ],
         outputs: vec![
+            common_shortcuts(),
             mouse_actions(),
             section("KeyboardRemap", remap),
             multimedia(),
@@ -328,6 +394,23 @@ mod tests {
             assert_eq!(
                 catalog
                     .outputs
+                    .iter()
+                    .find(|item| item.name == name)
+                    .unwrap()
+                    .entries
+                    .len(),
+                count
+            );
+        }
+        let common = catalog
+            .outputs
+            .iter()
+            .find(|item| item.name == "CommonShortcuts")
+            .unwrap();
+        for (name, count) in [("Editing", 11), ("BrowserTabs", 10), ("WindowOs", 8)] {
+            assert_eq!(
+                common
+                    .subcategories
                     .iter()
                     .find(|item| item.name == name)
                     .unwrap()

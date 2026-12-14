@@ -49,6 +49,22 @@ const copy = {
   panic: ["Phím tắt khẩn cấp", "Emergency panic hotkey"], dpi: ["Các mức DPI phần mềm", "Software DPI stages"], dpiIntro: ["Tốc độ con trỏ Windows từ 1 đến 20.", "Windows pointer speed from 1 to 20."],
   stage: ["Mức", "Stage"], addStage: ["Thêm mức", "Add stage"], removeStage: ["Xóa mức", "Remove stage"], test: ["Thử", "Test"], shiftSpeed: ["Tốc độ DPI Shift", "DPI Shift speed"], reset: ["Khôi phục mặc định", "Reset defaults"],
   saved: ["Đã lưu", "Saved"], failed: ["Không thể hoàn tất thao tác", "Action failed"], statusUnavailable: ["Chưa rõ trạng thái", "Status unavailable"],
+  updates: ["Cập nhật", "Updates"],
+  updatesIntro: ["Kiểm tra và cài đặt phiên bản mới từ GitHub Releases.", "Check and install new releases from GitHub Releases."],
+  autoCheckUpdates: ["Tự động kiểm tra cập nhật", "Automatically check for updates"],
+  autoCheckUpdatesHint: ["Kiểm tra nhẹ khi mở cài đặt AnyBind.", "Silently check when opening AnyBind settings."],
+  currentVersion: ["Phiên bản hiện tại", "Current version"],
+  checkUpdates: ["Kiểm tra cập nhật", "Check for updates"],
+  checkingUpdates: ["Đang kiểm tra…", "Checking…"],
+  upToDate: ["Bạn đang dùng phiên bản mới nhất.", "You are on the latest version."],
+  updateAvailable: ["Có bản cập nhật mới", "Update available"],
+  downloadInstall: ["Tải & Cài đặt", "Download & Install"],
+  downloadPortable: ["Tải bản Portable", "Download Portable"],
+  downloadingUpdate: ["Đang tải bản cập nhật…", "Downloading update…"],
+  installingUpdate: ["Đang cài đặt và khởi động lại…", "Installing and restarting…"],
+  portableMode: ["Portable", "Portable"],
+  installedMode: ["Bản cài đặt", "Installed"],
+  releaseNotes: ["Ghi chú phát hành", "Release notes"],
 } as const
 
 export type TextKey = keyof typeof copy

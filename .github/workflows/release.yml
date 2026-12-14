@@ -55,7 +55,20 @@ jobs:
       - name: Type-check & build frontend
         run: npm run build
 
+      - name: Check updater signing key secret
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            Write-Error "Missing TAURI_SIGNING_PRIVATE_KEY repository secret. Add it in Settings -> Secrets and variables -> Actions, then re-run this workflow."
+            exit 1
+          }
+
       - name: Build Tauri release bundles
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx tauri build --ignore-version-mismatches
 
       - name: Stage release artifacts
@@ -66,7 +79,23 @@ jobs:
 
           Copy-Item "src-tauri/target/release/anybind.exe" "release-assets/AnyBind_${ver}_x64_portable.exe"
           Copy-Item "src-tauri/target/release/bundle/nsis/AnyBind_${ver}_x64-setup.exe" "release-assets/AnyBind_${ver}_x64-setup.exe"
+          Copy-Item "src-tauri/target/release/bundle/nsis/AnyBind_${ver}_x64-setup.exe.sig" "release-assets/AnyBind_${ver}_x64-setup.exe.sig"
           Copy-Item "src-tauri/target/release/bundle/msi/AnyBind_${ver}_x64_en-US.msi" "release-assets/AnyBind_${ver}_x64_en-US.msi"
+
+          $sig = (Get-Content -Raw "release-assets/AnyBind_${ver}_x64-setup.exe.sig").Trim()
+          $manifest = [ordered]@{
+            version   = $ver
+            notes     = "AnyBind v$ver"
+            pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                signature = $sig
+                url       = "https://github.com/${{ github.repository }}/releases/download/v${ver}/AnyBind_${ver}_x64-setup.exe"
+              }
+            }
+          } | ConvertTo-Json -Depth 4
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release-assets/latest.json"), $manifest, $utf8NoBom)
 
           Get-ChildItem "release-assets" | Format-Table Name, Length
 
@@ -81,4 +110,6 @@ jobs:
           files: |
             release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64_portable.exe
             release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64-setup.exe
+            release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64-setup.exe.sig
             release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64_en-US.msi
+            release-assets/latest.json

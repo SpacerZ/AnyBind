@@ -24,7 +24,7 @@ export type View = keyof typeof nav
 type ProfileOperation = "newProfile" | "rename" | "duplicate"
 
 export function Sidebar({ view, onNavigate }: { view: View; onNavigate: (view: View) => void }) {
-  const { config, status, t, busy, mutate, save, report } = useWorkspace()
+  const { config, status, updateState, t, busy, mutate, save, report } = useWorkspace()
   const [operation, setOperation] = useState<ProfileOperation>()
   const [name, setName] = useState("")
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -97,7 +97,11 @@ export function Sidebar({ view, onNavigate }: { view: View; onNavigate: (view: V
         const Icon = nav[item]
         return <Button key={item} variant="ghost" size="lg" aria-current={item === view ? "page" : undefined}
           className={`w-full cursor-pointer justify-start gap-2.5 px-3 ${item === view ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "text-muted-foreground"}`}
-          onClick={() => onNavigate(item)}><Icon className={item === view ? navColors[item] : ""} />{t(item)}</Button>
+          onClick={() => onNavigate(item)}>
+          <Icon className={item === view ? navColors[item] : ""} />
+          <span>{t(item)}</span>
+          {item === "settings" && updateState.status === "available" && <span className="ml-auto size-2 rounded-full bg-emerald-500" />}
+        </Button>
       })}
     </nav>
     <div className="mt-auto grid gap-2 border-t pt-4">

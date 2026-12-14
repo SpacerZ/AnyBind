@@ -1,18 +1,33 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { check, type Update } from "@tauri-apps/plugin-updater"
+import { relaunch } from "@tauri-apps/plugin-process"
 import { toast } from "sonner"
 import { translate } from "@/lib/i18n"
 import { api } from "@/lib/tauri"
 import type { AppConfig, CatalogData, SystemStatus } from "@/types/anybind"
 
+export interface UpdateState {
+  status: "idle" | "checking" | "available" | "upToDate" | "downloading" | "installing" | "error"
+  version?: string
+  notes?: string
+  progress?: number
+  error?: string
+}
+
 function useWorkspaceState() {
   const [config, setConfig] = useState<AppConfig>()
   const [catalog, setCatalog] = useState<CatalogData>()
   const [status, setStatus] = useState<SystemStatus>()
+  const [appVersion, setAppVersion] = useState("1.0.0")
+  const [isPortable, setIsPortable] = useState(false)
+  const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" })
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dark, setDark] = useState(false)
   const request = useRef(0)
   const writing = useRef(false)
+  const pendingUpdateRef = useRef<Update | null>(null)
+  const autoCheckedRef = useRef(false)
   const t = translate(config?.language ?? "vi")
 
   const refresh = useCallback(async () => {
@@ -27,11 +42,81 @@ function useWorkspaceState() {
   const load = useCallback(async () => {
     setLoadError(false)
     try {
-      await Promise.all([refresh(), api.catalog().then(setCatalog)])
+      await Promise.all([
+        refresh(),
+        api.catalog().then(setCatalog),
+        api.version().then(setAppVersion).catch(() => {}),
+        api.isPortable().then(setIsPortable).catch(() => {}),
+      ])
     } catch {
       setLoadError(true)
     }
   }, [refresh])
+
+  const checkUpdates = useCallback(async (silent = false) => {
+    setUpdateState({ status: "checking" })
+    try {
+      const found = await check()
+      if (found) {
+        pendingUpdateRef.current = found
+        setUpdateState({ status: "available", version: found.version, notes: found.body ?? "" })
+        if (silent) toast.info(`${t("updateAvailable")}: v${found.version}`)
+      } else {
+        pendingUpdateRef.current = null
+        setUpdateState({ status: "upToDate" })
+        if (!silent) toast.success(t("upToDate"))
+      }
+    } catch (error) {
+      const message = String(error)
+      setUpdateState({ status: "error", error: message })
+      if (!silent) toast.error(t("failed"), { description: message })
+    }
+  }, [t])
+
+  const installUpdate = useCallback(async () => {
+    if (isPortable) {
+      try {
+        await api.openReleasePage("https://github.com/SpacerZ/AnyBind/releases/latest")
+      } catch (error) {
+        report(error)
+      }
+      return
+    }
+    const pending = pendingUpdateRef.current
+    if (!pending) return
+    let downloaded = 0
+    let total = 0
+    setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0 }))
+    try {
+      await pending.downloadAndInstall(event => {
+        if (event.event === "Started") {
+          total = event.data.contentLength ?? 0
+          downloaded = 0
+          setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0 }))
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength
+          const progress = total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : undefined
+          setUpdateState(prev => ({ ...prev, status: "downloading", progress }))
+        } else if (event.event === "Finished") {
+          setUpdateState(prev => ({ ...prev, status: "installing", progress: 100 }))
+        }
+      })
+      setUpdateState(prev => ({ ...prev, status: "installing", progress: 100 }))
+      await api.prepareForUpdate()
+      await relaunch()
+    } catch (error) {
+      const message = String(error)
+      setUpdateState(prev => ({ ...prev, status: "error", error: message }))
+      report(error)
+    }
+  }, [isPortable])
+
+  useEffect(() => {
+    if (config?.autoCheckUpdates && !autoCheckedRef.current) {
+      autoCheckedRef.current = true
+      void checkUpdates(true)
+    }
+  }, [config?.autoCheckUpdates, checkUpdates])
 
   useEffect(() => {
     void load()
@@ -85,7 +170,7 @@ function useWorkspaceState() {
     await api.saveConfig(draft)
   }, message)
 
-  return { config, catalog, status, busy, dark, loadError, load, report, mutate, save, t }
+  return { config, catalog, status, appVersion, isPortable, updateState, checkUpdates, installUpdate, busy, dark, loadError, load, report, mutate, save, t }
 }
 
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspaceState> | null>(null)

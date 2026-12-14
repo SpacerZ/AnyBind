@@ -1,3 +1,4 @@
+import { getVersion } from "@tauri-apps/api/app"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { open, save } from "@tauri-apps/plugin-dialog"
@@ -24,6 +25,10 @@ export const api = {
   window: (close = false) => invoke<void>("minimize_or_close", { close }),
   elevate: () => invoke<void>("relaunch_as_admin"),
   testDpi: (stageIndex: number) => invoke<void>("test_dpi_stage", { stageIndex }),
+  version: () => getVersion(),
+  isPortable: () => invoke<boolean>("is_portable_mode"),
+  prepareForUpdate: () => invoke<void>("prepare_for_update"),
+  openReleasePage: (url: string) => invoke<void>("open_release_page", { url }),
   pickExe: () => open({ multiple: false, filters: [{ name: "Windows executable", extensions: ["exe"] }] }),
   pickImport: () => open({ multiple: false, filters: jsonFilter }),
   pickExport: () => save({ defaultPath: "anybind-config.json", filters: jsonFilter }),
