@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+src-tauri/target/
+target/
+release/
+bin/
+obj/
+publish/
+.vs/
+*.user
+*.log
+.DS_Store
+Thumbs.db
