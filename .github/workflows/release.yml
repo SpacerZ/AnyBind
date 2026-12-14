@@ -1,0 +1,84 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read version from tauri.conf.json
+        id: meta
+        shell: pwsh
+        run: |
+          $conf = Get-Content -Raw "src-tauri/tauri.conf.json" | ConvertFrom-Json
+          $ver = $conf.version
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          echo "tag=v$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Type-check & build frontend
+        run: npm run build
+
+      - name: Build Tauri release bundles
+        run: npx tauri build --ignore-version-mismatches
+
+      - name: Stage release artifacts
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+
+          Copy-Item "src-tauri/target/release/anybind.exe" "release-assets/AnyBind_${ver}_x64_portable.exe"
+          Copy-Item "src-tauri/target/release/bundle/nsis/AnyBind_${ver}_x64-setup.exe" "release-assets/AnyBind_${ver}_x64-setup.exe"
+          Copy-Item "src-tauri/target/release/bundle/msi/AnyBind_${ver}_x64_en-US.msi" "release-assets/AnyBind_${ver}_x64_en-US.msi"
+
+          Get-ChildItem "release-assets" | Format-Table Name, Length
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: AnyBind ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          overwrite_files: true
+          files: |
+            release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64_portable.exe
+            release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64-setup.exe
+            release-assets/AnyBind_${{ steps.meta.outputs.version }}_x64_en-US.msi
