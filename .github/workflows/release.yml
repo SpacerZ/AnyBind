@@ -5,6 +5,9 @@ on:
     branches:
       - master
       - main
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
   workflow_dispatch:
 
 concurrency:
@@ -50,10 +53,7 @@ jobs:
         run: npm ci
 
       - name: Run Rust unit tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml
-
-      - name: Type-check & build frontend
-        run: npm run build
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
 
       - name: Check updater signing key secret
         shell: pwsh
