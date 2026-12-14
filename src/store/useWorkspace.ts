@@ -30,6 +30,10 @@ function useWorkspaceState() {
   const autoCheckedRef = useRef(false)
   const t = translate(config?.language ?? "vi")
 
+  const report = useCallback((error: unknown) => {
+    toast.error(t("failed"), { description: String(error) })
+  }, [t])
+
   const refresh = useCallback(async () => {
     const revision = ++request.current
     const [next, info] = await Promise.allSettled([api.config(), api.status()])
@@ -57,6 +61,11 @@ function useWorkspaceState() {
     setUpdateState({ status: "checking" })
     try {
       const found = await check()
+      const previous = pendingUpdateRef.current
+      if (previous && previous !== found) {
+        void previous.close().catch(() => {})
+      }
+      try { localStorage.setItem("anybind:lastUpdateCheck", String(Date.now())) } catch {}
       if (found) {
         pendingUpdateRef.current = found
         setUpdateState({ status: "available", version: found.version, notes: found.body ?? "" })
@@ -88,7 +97,7 @@ function useWorkspaceState() {
     let total = 0
     setUpdateState(prev => ({ ...prev, status: "downloading", progress: 0 }))
     try {
-      await pending.downloadAndInstall(event => {
+      await pending.download(event => {
         if (event.event === "Started") {
           total = event.data.contentLength ?? 0
           downloaded = 0
@@ -103,20 +112,30 @@ function useWorkspaceState() {
       })
       setUpdateState(prev => ({ ...prev, status: "installing", progress: 100 }))
       await api.prepareForUpdate()
+      await pending.install()
       await relaunch()
     } catch (error) {
       const message = String(error)
       setUpdateState(prev => ({ ...prev, status: "error", error: message }))
       report(error)
     }
-  }, [isPortable])
+  }, [isPortable, report])
 
   useEffect(() => {
-    if (config?.autoCheckUpdates && !autoCheckedRef.current) {
-      autoCheckedRef.current = true
+    if (!config?.autoCheckUpdates || autoCheckedRef.current) return
+    autoCheckedRef.current = true
+    const intervalMs = 6 * 60 * 60 * 1000
+    let lastCheck = 0
+    try { lastCheck = Number(localStorage.getItem("anybind:lastUpdateCheck") ?? 0) } catch {}
+    if (!Number.isFinite(lastCheck) || Date.now() - lastCheck >= intervalMs) {
       void checkUpdates(true)
     }
   }, [config?.autoCheckUpdates, checkUpdates])
+
+  useEffect(() => () => {
+    void pendingUpdateRef.current?.close().catch(() => {})
+    pendingUpdateRef.current = null
+  }, [])
 
   useEffect(() => {
     void load()
@@ -140,10 +159,6 @@ function useWorkspaceState() {
     media.addEventListener("change", apply)
     return () => media.removeEventListener("change", apply)
   }, [config?.language, config?.theme])
-
-  function report(error: unknown) {
-    toast.error(t("failed"), { description: String(error) })
-  }
 
   async function mutate(operation: () => Promise<unknown>, message?: string) {
     if (writing.current) return false

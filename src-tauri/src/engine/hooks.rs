@@ -817,13 +817,15 @@ fn run_hooks(
         state.foreground = per_app::window_path(unsafe { GetForegroundWindow() });
     }
     RUNTIME.with(|value| *value.borrow_mut() = Some(state));
-    let mut resources = HookResources::default();
-    resources.window = match raw_hid::create_window(Some(window_proc)) {
-        Ok(window) => window,
-        Err(error) => {
-            let _ = ready.send(Err(error.to_string()));
-            return;
-        }
+    let mut resources = HookResources {
+        window: match raw_hid::create_window(Some(window_proc)) {
+            Ok(window) => window,
+            Err(error) => {
+                let _ = ready.send(Err(error.to_string()));
+                return;
+            }
+        },
+        ..Default::default()
     };
     runtime(|state| {
         state.window = resources.window;

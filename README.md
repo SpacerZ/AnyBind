@@ -1,15 +1,17 @@
-# AnyBind v0.5.0
+# AnyBind v1.0.0
 
 English | [Tiếng Việt](docs/README.vi.md)
 
 AnyBind is a driverless mouse and keyboard remapper for Windows. It uses Rust and Tauri v2 for the native engine and React 19 for Settings.
 
 - Remap mouse buttons, scroll directions and keyboard keys. Learn extra device buttons through Raw HID.
+- Pick from built-in **Common Shortcuts** presets (Editing & Clipboard, Browser & Tabs, Window & OS) or create custom key chords.
 - Build combos with several held inputs and a final press. Tune the drag threshold and hold timeout per binding.
 - Record macro presses and their timing, and edit individual key, mouse and delay steps.
 - Pause remapping or select a profile for a foreground application. Configure software DPI stages and temporary DPI Shift through Windows pointer speed.
 - Preview and selectively import or export rules, macros, per-app settings and general settings as JSON. Imported app, link and email actions start disabled.
 - Use Settings in Vietnamese or English, with light, dark or system appearance. Hardware, key and output names use English.
+- Built-in **Auto Update** via GitHub Releases: 1-click Ed25519-signed updates for NSIS installations (`-setup.exe`), or direct release download links for Portable and MSI builds.
 
 Closing Settings destroys its WebView2 window. The engine stays in the notification area until you choose **Exit** from the tray menu. Press **Ctrl + Alt + Shift + Pause** to disable remapping and restore Windows pointer speed.
 
@@ -29,7 +31,7 @@ npm run build
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Build a release installer with `npm run tauri build`. Tauri writes bundles under `src-tauri/target/release/bundle/` by default.
+Build a release installer with `npx tauri build --ignore-version-mismatches`. Tauri writes bundles under `src-tauri/target/release/bundle/` by default.
 
 Configuration lives at `%APPDATA%\AnyBind\config.json`. Use **Sync** to export a selective backup. See [Architecture](docs/ARCHITECTURE.md) for the engine and UI design.
 

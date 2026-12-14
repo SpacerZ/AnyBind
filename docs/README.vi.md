@@ -1,4 +1,4 @@
-# AnyBind v0.5.0
+# AnyBind v1.0.0
 
 > 🌐 **Ngôn ngữ:** [English](../README.md) | **Tiếng Việt**
 
@@ -6,7 +6,7 @@
 
 ## Tính năng chính
 
-- **Remap Chuột & Bàn phím**: Ánh xạ nút chuột (Left, Right, Middle, X1, X2), cuộn 4 hướng, và phím bàn phím (kể cả F13–F24) sang thao tác chuột, phím đơn, tổ hợp phím (`Shortcut`), Multimedia, Macro, hoặc `Disable`.
+- **Remap Chuột & Bàn phím**: Ánh xạ nút chuột (Left, Right, Middle, X1, X2), cuộn 4 hướng, và phím bàn phím (kể cả F13–F24) sang thao tác chuột, phím đơn, tổ hợp phím (`Shortcut`), **Common Shortcuts** (Editing & Clipboard, Browser & Tabs, Window & OS), Multimedia, Macro, hoặc `Disable`.
 - **Tổ hợp nhiều bước (Multi-step Combo)**: Hỗ trợ giữ 1 hoặc nhiều nút (`HOLD` + `extra_holds`) rồi nhấn nút cuối (`PRESS`), kèm cấu hình `drag_threshold_px` và `hold_timeout_ms` để không làm hỏng thao tác kéo/click thường.
 - **Nhận diện nút lạ (Raw HID Learn Mode)**: Dùng Windows Raw Input (`WM_INPUT` + `HidP_GetUsagesEx`) để học các nút phụ trên chuột nhiều nút (ví dụ G502).
 - **Macro**: Ghi/tạo chuỗi phím, nút chuột, độ trễ (`DelayMs`) và gán vào Binding với 3 chế độ `Once`, `WhileHeld`, `Toggle`.
@@ -15,6 +15,7 @@
 - **Export / Import theo nhóm**: Chọn từng nhóm (`Mouse`, `Keyboard`, `Combo`, `Macros`, `Per-App`, `General/DPI`) với chế độ `Merge` / `Overwrite`, có màn hình xem trước thay đổi trước khi áp dụng.
 - **Tối ưu tài nguyên nền**: Khi đóng cửa sổ về System Tray, cửa sổ WebView2 được hủy hoàn toàn để RAM nền chỉ còn khoảng ~5–12 MB; mở lại từ Tray khi cần chỉnh sửa.
 - **Giao diện hiện đại**: Hỗ trợ Dark / Light / System theme, song ngữ Việt / Anh (nhãn phần cứng & Output giữ chuẩn tiếng Anh như `PrintScreen`, `Backspace`, `Left Click`, `Play/Pause`, `Disable`).
+- **Tự động cập nhật (Auto Update)**: Kiểm tra và tải bản mới từ GitHub Releases — hỗ trợ 1-click tải và cài đặt có xác thực chữ ký số Ed25519 cho bản cài đặt NSIS (`-setup.exe`), hoặc mở trang Releases cho bản Portable và MSI.
 
 ## An toàn & Bảo vệ người dùng
 
@@ -42,7 +43,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 npm run build
 
 # Build bản Release (.exe & installer)
-npx tauri build
+npx tauri build --ignore-version-mismatches
 ```
 
 File cấu hình người dùng được lưu tại `%APPDATA%\AnyBind\config.json`.
