@@ -77,7 +77,7 @@ export function SettingsView() {
             <Row label={t("theme")}><Choice<Theme> label={t("theme")} value={config.theme} disabled={busy}
               options={["system", "dark", "light"].map(value => ({ value: value as Theme, label: t(value as Theme) }))}
               onChange={theme => void save(draft => { draft.theme = theme })} /></Row>
-            <Row label={t("startup")}><Switch aria-label={t("startup")} className="cursor-pointer" checked={config.startupEnabled} disabled={busy}
+            <Row label={t("startup")}><Switch aria-label={t("startup")} className="cursor-pointer" checked={status?.startupEnabled ?? config.startupEnabled} disabled={busy}
               onCheckedChange={enabled => void mutate(() => api.startup(enabled))} /></Row>
           </CardContent>
         </Card>

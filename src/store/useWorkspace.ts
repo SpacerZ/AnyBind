@@ -20,7 +20,7 @@ function useWorkspaceState() {
   const [config, setConfig] = useState<AppConfig>()
   const [catalog, setCatalog] = useState<CatalogData>()
   const [status, setStatus] = useState<SystemStatus>()
-  const [appVersion, setAppVersion] = useState("1.0.2")
+  const [appVersion, setAppVersion] = useState("1.0.3")
   const [isPortable, setIsPortable] = useState(false)
   const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" })
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false)

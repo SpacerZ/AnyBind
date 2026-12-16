@@ -90,7 +90,7 @@ impl AppState {
         }
         let update_startup = before.startup_enabled != next.startup_enabled;
         let previous_startup = if update_startup {
-            let previous = startup::is_enabled().map_err(|err| err.to_string())?;
+            let previous = startup::is_enabled().unwrap_or(before.startup_enabled);
             startup::set_enabled(next.startup_enabled).map_err(|err| err.to_string())?;
             Some(previous)
         } else {
@@ -123,6 +123,21 @@ impl AppState {
             }
         }
         result
+    }
+    pub(crate) fn set_startup(&self, app: &AppHandle, enabled: bool) -> Result<(), String> {
+        let previous = startup::is_enabled().unwrap_or(!enabled);
+        startup::set_enabled(enabled).map_err(|err| err.to_string())?;
+        let mut data = self.data.lock().unwrap();
+        let mut next = data.config.clone();
+        next.startup_enabled = enabled;
+        if let Err(error) = storage::save_config(&next) {
+            let _ = startup::set_enabled(previous);
+            return Err(error);
+        }
+        data.config = next;
+        data.preview_id = data.preview_id.wrapping_add(1);
+        let _ = app.emit("anybind://config-changed", data.config.clone());
+        Ok(())
     }
     pub(crate) fn set_effective_enabled(&self, enabled: bool) {
         let mut data = self.data.lock().unwrap();
@@ -258,7 +273,13 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            let config = storage::load_config();
+            let mut config = storage::load_config();
+            if let Ok(actual) = startup::sync_on_startup() {
+                if config.startup_enabled != actual {
+                    config.startup_enabled = actual;
+                    let _ = storage::save_config(&config);
+                }
+            }
             app.manage(AppState::new(config.clone())?);
             tray::setup(app.handle())?;
             if !std::env::args_os().any(|arg| arg == "--minimized") {

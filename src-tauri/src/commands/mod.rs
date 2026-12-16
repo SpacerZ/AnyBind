@@ -19,7 +19,11 @@ use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWN
 
 #[tauri::command]
 pub fn get_config(state: State<'_, AppState>) -> AppConfig {
-    state.config()
+    let mut cfg = state.config();
+    if let Ok(actual) = startup::is_enabled() {
+        cfg.startup_enabled = actual;
+    }
+    cfg
 }
 #[tauri::command]
 pub fn save_config(
@@ -149,10 +153,7 @@ pub fn set_startup_enabled(
     state: State<'_, AppState>,
     enabled: bool,
 ) -> Result<(), String> {
-    state.update_config(&app, |cfg| {
-        cfg.startup_enabled = enabled;
-        Ok(())
-    })
+    state.set_startup(&app, enabled)
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
